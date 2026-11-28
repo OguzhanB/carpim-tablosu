@@ -139,7 +139,13 @@
   .mic .dot { width: 14px; height: 14px; border-radius: 50%; background: currentColor; opacity: .35; }
   .mic.on .dot { opacity: 1; }
   @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }
-  .heard { color: var(--ink2); min-height: 26px; margin-top: 8px; font-size: 16px; }
+  .heard { color: var(--ink2); min-height: 26px; margin-top: 8px; font-size: 16px; max-width: 600px; }
+  .talk {
+    margin-top: 14px; border: 0; border-radius: 999px; padding: 18px 36px;
+    background: var(--primary); color: #fff; font-size: 26px; font-weight: 800;
+    box-shadow: 0 6px 18px rgba(37, 125, 224, .35);
+  }
+  .talk:active { transform: scale(.97); }
   .keypad { display: grid; grid-template-columns: repeat(3, 76px); gap: 8px; margin: 14px auto 0; }
   .keypad button {
     height: 60px; border: 0; border-radius: 14px; background: var(--card);
@@ -259,6 +265,7 @@
     <button class="btn ghost" id="weakBtn" style="flex:1">🎯 Zorlandıklarını çalış</button>
     <button class="btn ghost" id="reportBtn" style="flex:1">📊 Karne ve analiz</button>
   </div>
+  <div class="sub" style="text-align:center;margin-top:16px">Sürüm 3</div>
 </main>
 
 <!-- ================= SORU EKRANI ================= -->
@@ -277,6 +284,7 @@
     </div>
     <div class="fb" id="fb"></div>
     <div class="mic" id="mic"><span class="dot"></span><span id="micTxt"></span></div>
+    <button class="talk" id="talkBtn" hidden>🎤 Dokun ve söyle</button>
     <div class="heard" id="heard"></div>
     <div class="row" style="justify-content:center;margin-top:6px">
       <button class="pill" id="repeatBtn">🔁 Tekrar oku</button>
@@ -572,6 +580,7 @@ function beep(ok) {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, wantListen = false, interimTimer = null, micBlocked = false, errStreak = 0;
 let micReady = false, priming = null;
+let tapMode = false, startByGesture = false, lastErr = '';
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 function initRec() {
@@ -588,7 +597,15 @@ function initRec() {
   rec.onresult = onRecResult;
   rec.onerror = (e) => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-      micBlocked = true; wantListen = false; setMic('blocked'); showKeypad(true);
+      lastErr = e.error + (e.message ? ' — ' + e.message : '');
+      wantListen = false;
+      if (startByGesture) {
+        // Dokunuşla başlatıldığı halde reddedildi: gerçekten izin ya da hizmet sorunu
+        micBlocked = true; showBlocked();
+      } else {
+        // Safari mikrofonu yalnızca dokunuşla açtırıyor olabilir: "dokun ve söyle" düzenine geç
+        tapMode = true; showTalk();
+      }
     } else if (e.error === 'audio-capture') {
       wantListen = false; setMic('nomic'); showKeypad(true);
     } else if (e.error === 'network') {
@@ -598,8 +615,29 @@ function initRec() {
   };
   rec.onend = () => {
     if (priming) { priming(); return; }
-    if (wantListen) setTimeout(() => { if (wantListen) tryStart(); }, 120);
+    if (!wantListen) return;
+    if (tapMode) { wantListen = false; showTalk(); return; }   // söylenen anlaşılmadıysa yeniden dokunsun
+    setTimeout(() => { if (wantListen) tryStart(false); }, 120);
   };
+}
+function showTalk() {
+  const c = S && S.cur;
+  if (!c || c.done || $('quiz').hidden) return;
+  $('talkBtn').textContent = '🎤 Dokun ve söyle';
+  $('talkBtn').hidden = false;
+  setMic('tap');
+}
+function showBlocked() {
+  setMic('blocked');
+  showKeypad(true);
+  if ($('quiz').hidden) return;
+  $('talkBtn').textContent = '🎤 Mikrofonu tekrar dene';
+  $('talkBtn').hidden = false;
+  const code = lastErr.split(' ')[0];
+  const tip = code === 'service-not-allowed'
+    ? 'Konuşma tanıma hizmeti kapalı görünüyor. Ayarlar’da Siri ve Dikte açık olmalı; Ekran Süresi kısıtlaması varsa “Siri ve Dikte”ye izin verin.'
+    : 'Tarayıcı mikrofon iznini vermedi. Adres çubuğundaki sayfa menüsü → Web Sitesi Ayarları → Mikrofon: “İzin Ver” seçin, sonra tekrar deneyin.';
+  $('heard').textContent = tip + (lastErr ? ' [hata: ' + lastErr + ']' : '');
 }
 // Oyun başlarken, dokunuş anında çağrılır. iPad/Safari sesi ve mikrofonu ancak bir
 // dokunuşla başlatılırsa sonradan kendiliğinden kullandırır.
@@ -632,18 +670,39 @@ function primeMic(then) {
   priming = fin;
   setMic('perm');
   setTimeout(fin, 8000);   // izin penceresi yanıtsız kalırsa oyun yine başlasın
+  startByGesture = true;
   try { rec.start(); } catch (e) { fin(); }
 }
-function tryStart() { try { rec.start(); } catch (e) { /* zaten çalışıyor; onend yeniden başlatır */ } }
+function tryStart(gesture) {
+  startByGesture = gesture;
+  try { rec.start(); } catch (e) { /* zaten çalışıyor; onend yeniden başlatır */ }
+}
 function listenStart() {
   initRec();
-  if (!rec || micBlocked) { setMic(rec ? 'blocked' : 'off'); showKeypad(true); return; }
+  if (!rec) { setMic('off'); showKeypad(true); return; }
+  if (micBlocked) { showBlocked(); return; }
+  if (tapMode) { showTalk(); return; }
   wantListen = true;
   setMic('wait');
-  tryStart();
+  tryStart(false);
+}
+// "Dokun ve söyle" düğmesi: mikrofonu doğrudan dokunuşla açar
+function talkTap() {
+  const c = S && S.cur;
+  $('talkBtn').blur();
+  if (!c || c.done) return;
+  initRec();
+  if (!rec) return;
+  micBlocked = false;
+  $('talkBtn').hidden = true;
+  $('heard').textContent = '';
+  wantListen = true;
+  setMic('wait');
+  tryStart(true);
 }
 function listenStop() {
   wantListen = false;
+  $('talkBtn').hidden = true;
   clearTimeout(interimTimer);
   if (rec) { try { rec.abort(); } catch (e) { /* çalışmıyorsa yapacak bir şey yok */ } }
 }
@@ -680,7 +739,8 @@ function setMic(state) {
     perm: ['', 'Mikrofon açılıyor — izin sorarsa “İzin ver”e dokun'],
     on: ['on', 'Dinliyorum — cevabı söyle!'],
     off: ['', 'Cevabı tuşlarla yaz'],
-    blocked: ['err', 'Mikrofon izni yok — tuşlarla cevapla'],
+    tap: ['', 'Düğmeye dokun, sonra cevabı söyle'],
+    blocked: ['err', 'Mikrofon kullanılamıyor — şimdilik tuşlarla cevapla'],
     nomic: ['err', 'Mikrofon bulunamadı — tuşlarla cevapla'],
     net: ['err', 'Ses tanıma için internet gerekli — tuşlarla cevapla'],
     done: ['', ''],
@@ -887,6 +947,7 @@ $('keypad').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (b) { typeKey(b.dataset.k); b.blur(); }
 });
+$('talkBtn').onclick = talkTap;
 $('padBtn').onclick = () => { showKeypad($('keypad').hidden); $('padBtn').blur(); };
 $('repeatBtn').onclick = () => { repeatQuestion(); $('repeatBtn').blur(); };
 $('skipBtn').onclick = () => { $('skipBtn').blur(); submit(null, 'gec'); };

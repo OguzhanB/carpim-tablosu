@@ -1,0 +1,1126 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Çarpım Tablosu</title>
+<style>
+  :root {
+    --bg: #eef5ff;
+    --card: #ffffff;
+    --ink: #1b2440;
+    --ink2: #5b6480;
+    --line: #dfe7f5;
+    --primary: #257de0;
+    --primary-dark: #1b64be;
+    --good: #0aac23;
+    --good-text: #008a17;
+    --warn: #fbb315;
+    --serious: #f18a59;
+    --bad: #dc3c3d;
+    --neutral: #e9edf5;
+    --track: #e7ecf6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  button {
+    font: inherit; color: inherit; cursor: pointer;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [hidden] { display: none !important; }
+  .screen { max-width: 920px; margin: 0 auto; padding: 20px 16px 48px; }
+  .card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(27, 36, 64, .06);
+    margin-bottom: 16px;
+  }
+  h1 { font-size: 34px; margin: 0; letter-spacing: -.5px; }
+  h2 { font-size: 20px; margin: 0 0 12px; }
+  .sub { color: var(--ink2); font-size: 15px; }
+
+  .btn {
+    border: 0; border-radius: 14px; padding: 12px 20px;
+    background: var(--neutral); font-weight: 700;
+  }
+  .btn:hover { filter: brightness(.96); }
+  .btn.primary { background: var(--primary); color: #fff; }
+  .btn.primary:hover { background: var(--primary-dark); filter: none; }
+  .btn.big { font-size: 24px; padding: 18px 28px; border-radius: 18px; width: 100%; }
+  .btn.ghost { background: transparent; border: 2px solid var(--line); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .spread { justify-content: space-between; }
+
+  /* ---------- Ana sayfa ---------- */
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    background: var(--card); border-radius: 999px; padding: 8px 14px;
+    font-weight: 800; box-shadow: 0 2px 10px rgba(27, 36, 64, .06);
+  }
+  .tables { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
+  @media (max-width: 640px) { .tables { grid-template-columns: repeat(5, 1fr); } }
+  .chip {
+    border: 2px solid var(--line); background: #fff; border-radius: 14px;
+    padding: 10px 4px 8px; font-size: 26px; font-weight: 800; text-align: center;
+  }
+  .chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .chip .mini { display: block; height: 5px; border-radius: 3px; background: var(--track); margin: 6px 8px 0; overflow: hidden; }
+  .chip .mini i { display: block; height: 100%; background: var(--good); border-radius: 3px; }
+  .chip[aria-pressed="true"] .mini { background: rgba(255,255,255,.35); }
+  .chip[aria-pressed="true"] .mini i { background: #fff; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  @media (max-width: 640px) { .seg { grid-template-columns: 1fr; } }
+  .seg button {
+    border: 2px solid var(--line); background: #fff; border-radius: 14px;
+    padding: 12px; text-align: left;
+  }
+  .seg button b { display: block; font-size: 18px; }
+  .seg button span { color: var(--ink2); font-size: 14px; }
+  .seg button[aria-pressed="true"] { border-color: var(--primary); background: #eaf3ff; }
+  .pill {
+    border: 2px solid var(--line); background: #fff; border-radius: 999px;
+    padding: 8px 16px; font-weight: 700;
+  }
+  .pill[aria-pressed="true"] { border-color: var(--primary); background: #eaf3ff; }
+  .warn-box {
+    background: #fff6dc; border: 1px solid #f3d58a; border-radius: 14px;
+    padding: 10px 14px; font-size: 15px; margin-bottom: 12px;
+  }
+  .label { font-weight: 800; margin: 18px 0 8px; }
+
+  /* ---------- Soru ekranı ---------- */
+  #quiz { display: flex; flex-direction: column; min-height: 100%; }
+  .topbar { display: flex; align-items: center; gap: 12px; }
+  .progress { flex: 1; height: 14px; background: var(--track); border-radius: 7px; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--primary); border-radius: 7px; transition: width .3s; }
+  .stat { font-weight: 800; white-space: nowrap; }
+  .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 12px 0; }
+  .q {
+    font-size: clamp(54px, 13vw, 128px); font-weight: 800; letter-spacing: -2px;
+    line-height: 1.05; transition: font-size .25s;
+    font-variant-numeric: tabular-nums;
+  }
+  .q.shrunk { font-size: clamp(34px, 7vw, 64px); }
+  .q .op { color: var(--ink2); font-weight: 600; margin: 0 .08em; }
+  .ans { display: inline-block; min-width: 1.3em; border-radius: .18em; padding: 0 .12em; color: var(--primary); }
+  .ans.typing { background: #eaf3ff; }
+  .ans.ok { color: var(--good-text); background: #e3f7e6; animation: pop .35s; }
+  .ans.bad { color: var(--bad); background: #fde8e8; text-decoration: line-through; text-decoration-thickness: .06em; }
+  @keyframes pop { 0% { transform: scale(.7); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  .fb { min-height: 40px; margin-top: 10px; }
+  .fb .tag { font-size: 24px; font-weight: 800; }
+  .fb .tag.ok { color: var(--good-text); }
+  .fb .tag.bad { color: var(--bad); }
+  .fb .correct {
+    font-size: clamp(72px, 17vw, 168px); font-weight: 800; line-height: 1.05;
+    color: var(--good-text); letter-spacing: -2px; animation: pop .4s;
+    font-variant-numeric: tabular-nums;
+  }
+  .fb .correct .op { color: var(--ink2); font-weight: 600; }
+  .fb .hint { color: var(--ink2); font-size: 20px; margin-top: 6px; }
+  .mic {
+    display: inline-flex; align-items: center; gap: 10px; margin-top: 18px;
+    padding: 10px 18px; border-radius: 999px; background: var(--card);
+    font-weight: 700; min-height: 48px;
+  }
+  .mic.on { background: #e3f7e6; color: var(--good-text); }
+  .mic.on .dot { animation: pulse 1s infinite; }
+  .mic.err { background: #fff6dc; }
+  .mic .dot { width: 14px; height: 14px; border-radius: 50%; background: currentColor; opacity: .35; }
+  .mic.on .dot { opacity: 1; }
+  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }
+  .heard { color: var(--ink2); min-height: 26px; margin-top: 8px; font-size: 16px; }
+  .keypad { display: grid; grid-template-columns: repeat(3, 76px); gap: 8px; margin: 14px auto 0; }
+  .keypad button {
+    height: 60px; border: 0; border-radius: 14px; background: var(--card);
+    font-size: 26px; font-weight: 800; box-shadow: 0 2px 6px rgba(27,36,64,.08);
+  }
+  .keypad button.go { background: var(--primary); color: #fff; }
+  .keypad button:active { transform: scale(.96); }
+  @media (prefers-reduced-motion: reduce) {
+    .ans.ok, .fb .correct, .mic.on .dot { animation: none; }
+  }
+
+  /* ---------- Karne ---------- */
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 640px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+  .tile { background: #f5f8fe; border-radius: 14px; padding: 12px 14px; }
+  .tile .v { font-size: 30px; font-weight: 800; line-height: 1.15; }
+  .tile .k { color: var(--ink2); font-size: 14px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+  .fact { background: #f5f8fe; border-radius: 12px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; }
+  .fact .ic {
+    flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+    font-weight: 800; color: #fff; font-size: 15px;
+  }
+  .fact .eq { font-size: 21px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .fact .why { color: var(--ink2); font-size: 14px; line-height: 1.3; }
+  ul.ins { margin: 0; padding-left: 20px; }
+  ul.ins li { margin-bottom: 6px; }
+
+  .heat { display: grid; grid-template-columns: 30px repeat(10, 1fr); gap: 2px; max-width: 520px; }
+  .heat .h { display: grid; place-items: center; color: var(--ink2); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cell {
+    aspect-ratio: 1; border: 0; border-radius: 4px; padding: 0; display: grid; place-items: center;
+    font-size: 15px; font-weight: 800; color: #fff; background: var(--neutral);
+  }
+  .cell:hover, .cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .st-usta { background: var(--good); }
+  .st-yavas { background: var(--warn); color: #0b0b0b; }
+  .st-gelisiyor { background: var(--serious); }
+  .st-zor { background: var(--bad); }
+  .st-yeni { background: var(--neutral); color: var(--ink2); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 14px; color: var(--ink2); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i {
+    width: 20px; height: 20px; border-radius: 4px; display: inline-grid; place-items: center;
+    font-style: normal; font-weight: 800; font-size: 12px; color: #fff;
+  }
+  #tip {
+    position: fixed; z-index: 10; pointer-events: none; max-width: 260px;
+    background: var(--ink); color: #fff; border-radius: 10px; padding: 8px 12px; font-size: 14px; line-height: 1.4;
+    box-shadow: 0 6px 20px rgba(0,0,0,.2);
+  }
+  #tip b { font-size: 16px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.t th { text-align: left; color: var(--ink2); font-weight: 600; font-size: 13px; padding: 4px 8px 8px; }
+  table.t td { padding: 6px 8px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  table.t td.num, table.t th.num { text-align: right; }
+  .bar { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+  .bar .tr { flex: 1; height: 10px; background: var(--track); border-radius: 4px; overflow: hidden; }
+  .bar .tr i { display: block; height: 100%; background: var(--primary); border-radius: 0 4px 4px 0; }
+  .bar .pv { width: 44px; text-align: right; }
+  .empty { color: var(--ink2); padding: 8px 0; }
+</style>
+</head>
+<body>
+
+<!-- ================= ANA SAYFA ================= -->
+<main id="home" class="screen">
+  <div class="row spread" style="margin-bottom:16px">
+    <div>
+      <h1>Çarpım Tablosu</h1>
+      <div class="sub">Soruyu dinle, cevabı yüksek sesle söyle.</div>
+    </div>
+    <div class="badges">
+      <div class="badge" id="badgeStars" title="Toplanan yıldızlar">⭐ 0</div>
+      <div class="badge" id="badgeDays" title="Arka arkaya çalışılan gün">🔥 0 gün</div>
+    </div>
+  </div>
+
+  <div id="warnings"></div>
+
+  <div class="card">
+    <div class="row spread">
+      <div class="label" style="margin:0">Hangi tablolar?</div>
+      <div class="row">
+        <button class="pill" id="selAll">Hepsi</button>
+        <button class="pill" id="selNone">Temizle</button>
+      </div>
+    </div>
+    <div class="tables" id="tables" style="margin-top:10px"></div>
+    <div class="sub" style="margin-top:8px">Rakamın altındaki çizgi o tablonun ne kadarının öğrenildiğini gösterir.</div>
+
+    <div class="label">Nasıl sorulsun?</div>
+    <div class="seg" id="modes">
+      <button data-mode="sirali"><b>Sıralı</b><span>Tabloyu baştan sona sırayla sorar</span></button>
+      <button data-mode="karisik"><b>Karışık</b><span>Seçilen tablolardan karışık sorar</span></button>
+      <button data-mode="akilli"><b>Akıllı tekrar</b><span>Zorlandığı soruları daha sık sorar</span></button>
+    </div>
+
+    <div id="countRow">
+      <div class="label">Kaç soru?</div>
+      <div class="row" id="counts">
+        <button class="pill" data-count="10">10</button>
+        <button class="pill" data-count="20">20</button>
+        <button class="pill" data-count="30">30</button>
+      </div>
+    </div>
+
+    <div class="label">Ses</div>
+    <div class="row">
+      <button class="pill" id="optTts">🔊 Soruyu sesli oku</button>
+      <button class="pill" id="optMic">🎤 Cevabı sesle al</button>
+    </div>
+  </div>
+
+  <button class="btn primary big" id="startBtn">Başla</button>
+  <div class="row" style="margin-top:12px">
+    <button class="btn ghost" id="weakBtn" style="flex:1">🎯 Zorlandıklarını çalış</button>
+    <button class="btn ghost" id="reportBtn" style="flex:1">📊 Karne ve analiz</button>
+  </div>
+</main>
+
+<!-- ================= SORU EKRANI ================= -->
+<main id="quiz" class="screen" hidden>
+  <div class="topbar">
+    <div class="progress"><i id="progBar"></i></div>
+    <div class="stat" id="progTxt">1 / 20</div>
+    <div class="stat" id="starTxt">⭐ 0</div>
+    <div class="stat" id="streakTxt"></div>
+    <button class="btn" id="quitBtn">Bitir</button>
+  </div>
+
+  <div class="stage">
+    <div class="q" id="q">
+      <span id="qa">6</span><span class="op"> × </span><span id="qb">7</span><span class="op"> = </span><span class="ans" id="ans">?</span>
+    </div>
+    <div class="fb" id="fb"></div>
+    <div class="mic" id="mic"><span class="dot"></span><span id="micTxt"></span></div>
+    <div class="heard" id="heard"></div>
+    <div class="row" style="justify-content:center;margin-top:6px">
+      <button class="pill" id="repeatBtn">🔁 Tekrar oku</button>
+      <button class="pill" id="skipBtn">⏭ Bilmiyorum</button>
+      <button class="pill" id="padBtn">⌨️ Tuşlar</button>
+    </div>
+    <div class="keypad" id="keypad" hidden>
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="del">⌫</button><button data-k="0">0</button><button data-k="ok" class="go">✓</button>
+    </div>
+  </div>
+</main>
+
+<!-- ================= KARNE ================= -->
+<main id="report" class="screen" hidden>
+  <div class="row spread" style="margin-bottom:16px">
+    <h1>Karne</h1>
+    <button class="btn" id="homeBtn">← Ana sayfa</button>
+  </div>
+
+  <div class="card" id="sessCard" hidden>
+    <h2 id="sessTitle">Bu çalışma</h2>
+    <div class="tiles" id="sessTiles"></div>
+    <div id="sessWrong" style="margin-top:14px"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn primary" id="againBtn">Tekrar oyna</button>
+      <button class="btn" id="sessWeakBtn">🎯 Yanlışlarımı çalış</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row spread">
+      <h2 style="margin:0">Çalışılması gerekenler</h2>
+      <button class="btn primary" id="weakBtn2">🎯 Bunları çalış</button>
+    </div>
+    <div class="sub" style="margin:4px 0 12px">Her işlemin son 5 cevabına bakılır: yanlış yapılanlar ve doğru ama yavaş cevaplananlar.</div>
+    <div class="facts" id="weakList"></div>
+  </div>
+
+  <div class="card">
+    <h2>Analiz</h2>
+    <ul class="ins" id="insights"></ul>
+  </div>
+
+  <div class="card">
+    <h2>Çarpım haritası</h2>
+    <div class="sub" style="margin:-6px 0 12px">Satır: tablo, sütun: çarpan. Ayrıntı için bir kutuya dokun.</div>
+    <div class="heat" id="heat"></div>
+    <div class="legend">
+      <span><i class="st-usta">✓</i>Öğrenildi (doğru ve hızlı)</span>
+      <span><i class="st-yavas">◔</i>Doğru ama yavaş</span>
+      <span><i class="st-gelisiyor">↗</i>Gelişiyor</span>
+      <span><i class="st-zor">✗</i>Zorlanıyor</span>
+      <span><i class="st-yeni">·</i>Henüz sorulmadı</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Tablo tablo</h2>
+    <table class="t">
+      <thead><tr><th>Tablo</th><th>Doğruluk (son cevaplar)</th><th class="num">Ortanca süre</th><th class="num">Öğrenilen</th></tr></thead>
+      <tbody id="tabBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Son çalışmalar</h2>
+    <table class="t">
+      <thead><tr><th>Tarih</th><th class="num">Doğru</th><th class="num">Doğruluk</th><th class="num">Ortanca süre</th></tr></thead>
+      <tbody id="sessBody"></tbody>
+    </table>
+  </div>
+
+  <div class="row">
+    <button class="btn ghost" id="csvBtn">⬇ Kayıtları indir (CSV)</button>
+    <button class="btn ghost" id="resetBtn">🗑 Tüm kayıtları sil</button>
+  </div>
+</main>
+
+<div id="tip" hidden></div>
+
+<script>
+'use strict';
+
+/*PARSER-START*/
+// ---------- Türkçe konuşmadan sayı çıkarma ----------
+const UNITS = { sifir: 0, bir: 1, iki: 2, uc: 3, dort: 4, bes: 5, alti: 6, yedi: 7, sekiz: 8, dokuz: 9 };
+const TENS = { on: 10, yirmi: 20, otuz: 30, kirk: 40, elli: 50, altmis: 60, yetmis: 70, seksen: 80, doksan: 90 };
+
+function norm(s) {
+  return String(s).toLocaleLowerCase('tr-TR')
+    .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/â/g, 'a').replace(/î/g, 'i');
+}
+
+// Tek kelimeyi sayı parçalarına ayırır: "kirk" -> [onluk 40], "yirmibes" -> [onluk 20, birlik 5]
+function splitWord(w) {
+  const tryWord = (x) => {
+    if (x in UNITS) return [{ t: 'u', v: UNITS[x] }];
+    if (x in TENS) return [{ t: 't', v: TENS[x] }];
+    if (x === 'yuz') return [{ t: 'h', v: 100 }];
+    for (const k in TENS) {
+      if (x.startsWith(k) && x.slice(k.length) in UNITS) {
+        return [{ t: 't', v: TENS[k] }, { t: 'u', v: UNITS[x.slice(k.length)] }];
+      }
+    }
+    return null;
+  };
+  // "kırk ikidir", "otuz altı eder" gibi eklerle söylenirse eki at
+  return tryWord(w) || tryWord(w.replace(/(dir|dur|tir|tur)$/, ''));
+}
+
+function extractNumbers(text) {
+  const toks = norm(text).match(/\d+|[a-z]+/g) || [];
+  const out = [];
+  let cur = null;
+  const flush = () => { if (cur) { out.push(cur.v); cur = null; } };
+  for (const tk of toks) {
+    if (/^\d+$/.test(tk)) { flush(); out.push(parseInt(tk, 10)); continue; }
+    const parts = splitWord(tk);
+    if (!parts) { flush(); continue; }
+    for (const p of parts) {
+      if (p.t === 'h') { flush(); out.push(100); }
+      else if (p.t === 't') { flush(); cur = { v: p.v, unit: false }; }
+      else if (cur && !cur.unit) { cur.v += p.v; cur.unit = true; }
+      else { flush(); cur = { v: p.v, unit: true }; }
+    }
+  }
+  flush();
+  return out;
+}
+
+// Tanıma alternatiflerinden cevabı seçer. Çocuk soruyu tekrar edip cevabı söylerse
+// ("altı kere yedi kırk iki") baştaki iki sayı atılır. Alternatiflerden biri doğru
+// cevapla bitiyorsa o kabul edilir (çocuk sesinde tanıma hataları sık olur).
+function pickNumber(alts, a, b) {
+  const correct = a * b;
+  let first = null;
+  for (const t of alts) {
+    let nums = extractNumbers(t);
+    if (nums.length >= 3 && nums[0] === a && nums[1] === b) nums = nums.slice(2);
+    if (!nums.length) continue;
+    const last = nums[nums.length - 1];
+    if (last === correct) return correct;
+    if (first === null) first = last;
+  }
+  return first;
+}
+/*PARSER-END*/
+
+// ---------- Kayıtlar ----------
+const KEY = 'carpim-tablosu-v1';
+const SLOW_MS = 4000;     // bundan uzun süren doğru cevaplar "yavaş" sayılır
+const LIMIT_MS = 20000;   // bir soru için en fazla bekleme
+const store = loadStore();
+const settings = Object.assign({ tables: [2, 3, 4, 5], mode: 'sirali', count: 20, tts: true, mic: true }, store.settings);
+store.settings = settings;
+
+function loadStore() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && Array.isArray(s.attempts)) return Object.assign({ attempts: [], stars: 0, settings: {} }, s);
+  } catch (e) { /* bozuk ya da erişilemeyen kayıt: boş başla */ }
+  return { attempts: [], stars: 0, settings: {} };
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* kayıt kapalıysa oyun yine çalışsın */ }
+}
+
+// ---------- Yardımcılar ----------
+const $ = (id) => document.getElementById(id);
+const sn = (ms) => (ms / 1000).toFixed(1).replace('.', ',') + ' sn';
+const pct = (x) => '%' + Math.round(x * 100);
+function median(arr) {
+  if (!arr.length) return null;
+  const s = [...arr].sort((x, y) => x - y), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function show(id) {
+  for (const s of ['home', 'quiz', 'report']) $(s).hidden = s !== id;
+  $('tip').hidden = true;
+  window.scrollTo(0, 0);
+}
+
+// ---------- İstatistik ----------
+function factStat(a, b, list) {
+  const recent = list.slice(-5), n = list.length, rn = recent.length;
+  const right = recent.filter((x) => x.ok);
+  const acc = rn ? right.length / rn : null;
+  const med = median(right.map((x) => x.ms));
+  let status;
+  if (!n) status = 'yeni';
+  else if (acc < 0.6) status = 'zor';
+  else if (acc < 1 || rn < 3) status = 'gelisiyor';
+  else if (med > SLOW_MS) status = 'yavas';
+  else status = 'usta';
+  const wrongs = {};
+  for (const x of list) if (!x.ok && x.given != null) wrongs[x.given] = (wrongs[x.given] || 0) + 1;
+  const topWrong = Object.entries(wrongs).sort((x, y) => y[1] - x[1])[0] || null;
+  let score = 0;
+  if (status === 'zor') score = 100 + (1 - acc) * 50;
+  else if (status === 'gelisiyor' && acc < 1) score = 50 + (1 - acc) * 40;
+  else if (status === 'yavas') score = 20 + Math.min(med / 1000, 20);
+  return { a, b, n, rn, rightN: right.length, acc, med, status, topWrong, score };
+}
+function buildStats() {
+  const by = {};
+  for (const x of store.attempts) (by[x.a + 'x' + x.b] = by[x.a + 'x' + x.b] || []).push(x);
+  const st = {};
+  for (let a = 1; a <= 10; a++) for (let b = 1; b <= 10; b++) st[a + 'x' + b] = factStat(a, b, by[a + 'x' + b] || []);
+  return st;
+}
+function tableStats(st) {
+  const out = [];
+  for (let a = 1; a <= 10; a++) {
+    let rn = 0, right = 0, usta = 0, tried = 0;
+    const meds = [];
+    for (let b = 1; b <= 10; b++) {
+      const f = st[a + 'x' + b];
+      rn += f.rn; right += f.rightN;
+      if (f.n) tried++;
+      if (f.status === 'usta') usta++;
+      if (f.med != null) meds.push(f.med);
+    }
+    out.push({ a, rn, acc: rn ? right / rn : null, med: median(meds), usta, tried });
+  }
+  return out;
+}
+function weakFacts(st, max) {
+  return Object.values(st).filter((f) => f.score > 0).sort((x, y) => y.score - x.score).slice(0, max);
+}
+function dayStreak() {
+  const days = new Set(store.attempts.map((x) => new Date(x.t).toDateString()));
+  const d = new Date();
+  if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (days.has(d.toDateString())) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+// ---------- Ses: okuma ----------
+let trVoice = null, voicesChecked = false, liveUtterance = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices().filter((v) => /^tr([-_]|$)/i.test(v.lang));
+  trVoice = vs.find((v) => /natural/i.test(v.name)) || vs.find((v) => v.localService) || vs[0] || null;
+  if (speechSynthesis.getVoices().length) voicesChecked = true;
+  renderWarnings();
+}
+function speak(text, onend) {
+  let done = false;
+  const fin = () => { if (!done) { done = true; if (onend) onend(); } };
+  if (!settings.tts || !('speechSynthesis' in window)) { setTimeout(fin, 0); return; }
+  // Boştayken cancel() çağırmak Safari'de sıradaki konuşmayı yutabiliyor
+  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'tr-TR';
+  if (trVoice) u.voice = trVoice;
+  u.rate = 0.95;
+  u.onend = fin; u.onerror = fin;
+  liveUtterance = u;             // Chrome, referansı tutulmayan konuşmanın "bitti" olayını kaçırabiliyor
+  setTimeout(fin, 7000);         // ses motoru hiç yanıt vermezse oyun takılmasın
+  speechSynthesis.speak(u);
+}
+let actx = null;
+function beep(ok) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime;
+    const notes = ok ? [[660, 0], [880, 0.12]] : [[200, 0]];
+    for (const [f, d] of notes) {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = ok ? 'sine' : 'triangle';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.exponentialRampToValueAtTime(0.2, t + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + (ok ? 0.25 : 0.4));
+      o.connect(g); g.connect(actx.destination);
+      o.start(t + d); o.stop(t + d + 0.5);
+    }
+  } catch (e) { /* ses çıkmazsa sorun değil */ }
+}
+
+// ---------- Ses: dinleme ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, wantListen = false, interimTimer = null, micBlocked = false, errStreak = 0;
+let micReady = false, priming = null;
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function initRec() {
+  if (!SR || rec) return;
+  rec = new SR();
+  rec.lang = 'tr-TR';
+  rec.interimResults = true;
+  rec.maxAlternatives = 5;
+  rec.continuous = false;
+  rec.onstart = () => {
+    if (priming) { micReady = true; priming(); return; }
+    if (wantListen) setMic('on');
+  };
+  rec.onresult = onRecResult;
+  rec.onerror = (e) => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      micBlocked = true; wantListen = false; setMic('blocked'); showKeypad(true);
+    } else if (e.error === 'audio-capture') {
+      wantListen = false; setMic('nomic'); showKeypad(true);
+    } else if (e.error === 'network') {
+      if (++errStreak >= 3) { wantListen = false; setMic('net'); showKeypad(true); }
+    }
+    if (priming) priming();
+  };
+  rec.onend = () => {
+    if (priming) { priming(); return; }
+    if (wantListen) setTimeout(() => { if (wantListen) tryStart(); }, 120);
+  };
+}
+// Oyun başlarken, dokunuş anında çağrılır. iPad/Safari sesi ve mikrofonu ancak bir
+// dokunuşla başlatılırsa sonradan kendiliğinden kullandırır.
+function unlockAudio(silentSpeech) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+  } catch (e) { /* bip sesi olmadan da oynanır */ }
+  // İlk soru hemen okunacaksa o okuma zaten dokunuş anında başlar; sessiz açılışa gerek yok
+  if (silentSpeech && settings.tts && 'speechSynthesis' in window) {
+    try {
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0; u.lang = 'tr-TR';
+      speechSynthesis.speak(u);
+    } catch (e) { /* okuma açılamazsa sorular yine ekranda görünür */ }
+  }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* isteğe bağlı */ }
+}
+// Mikrofonu ilk sorudan önce bir kez açıp kapatır; böylece izin penceresi ilk sorunun süresine karışmaz.
+function primeMic(then) {
+  initRec();
+  if (!settings.mic || !rec || micBlocked || micReady) { then(); return; }
+  let done = false;
+  const fin = () => {
+    if (done) return;
+    done = true; priming = null;
+    try { rec.abort(); } catch (e) { /* zaten kapalı */ }
+    setTimeout(then, 300);
+  };
+  priming = fin;
+  setMic('perm');
+  setTimeout(fin, 8000);   // izin penceresi yanıtsız kalırsa oyun yine başlasın
+  try { rec.start(); } catch (e) { fin(); }
+}
+function tryStart() { try { rec.start(); } catch (e) { /* zaten çalışıyor; onend yeniden başlatır */ } }
+function listenStart() {
+  initRec();
+  if (!rec || micBlocked) { setMic(rec ? 'blocked' : 'off'); showKeypad(true); return; }
+  wantListen = true;
+  setMic('wait');
+  tryStart();
+}
+function listenStop() {
+  wantListen = false;
+  clearTimeout(interimTimer);
+  if (rec) { try { rec.abort(); } catch (e) { /* çalışmıyorsa yapacak bir şey yok */ } }
+}
+function onRecResult(e) {
+  if (!wantListen || !S || !S.cur || S.cur.done) return;
+  errStreak = 0;
+  const c = S.cur;
+  const res = e.results[e.results.length - 1];
+  const alts = [];
+  for (let i = 0; i < res.length; i++) alts.push(res[i].transcript);
+  const heard = (alts[0] || '').trim();
+  const cmd = norm(heard);
+  clearTimeout(interimTimer);
+  $('heard').textContent = heard ? '“' + heard + '”' : '';
+  if (/dakika|bekle/.test(cmd)) return;               // "bir dakika" cevabı 1 sayılmasın
+  const num = pickNumber(alts, c.a, c.b);
+  if (num != null && c.firstAt == null) c.firstAt = performance.now();
+  if (res.isFinal) {
+    if (num != null) return submit(num, 'ses');
+    if (/(^| )(gec|pas|bilmiyorum)( |$)/.test(cmd)) return submit(null, 'gec');
+    if (/tekrar/.test(cmd)) return repeatQuestion();
+    if (heard) $('heard').textContent = 'Anlayamadım: “' + heard + '”. Tekrar söyle.';
+  } else if (num != null) {
+    // Ara sonuç bir süre değişmezse kesin sonucu beklemeden kabul et
+    const my = turn;
+    interimTimer = setTimeout(() => { if (my === turn) submit(num, 'ses'); }, 1100);
+  }
+}
+function setMic(state) {
+  const el = $('mic'), txt = $('micTxt');
+  const map = {
+    idle: ['', 'Soruyu dinle…'],
+    wait: ['', 'Mikrofon hazırlanıyor…'],
+    perm: ['', 'Mikrofon açılıyor — izin sorarsa “İzin ver”e dokun'],
+    on: ['on', 'Dinliyorum — cevabı söyle!'],
+    off: ['', 'Cevabı tuşlarla yaz'],
+    blocked: ['err', 'Mikrofon izni yok — tuşlarla cevapla'],
+    nomic: ['err', 'Mikrofon bulunamadı — tuşlarla cevapla'],
+    net: ['err', 'Ses tanıma için internet gerekli — tuşlarla cevapla'],
+    done: ['', ''],
+  };
+  const [cls, label] = map[state];
+  el.className = 'mic ' + cls;
+  el.style.visibility = label ? 'visible' : 'hidden';
+  txt.textContent = label;
+}
+function showKeypad(on) {
+  $('keypad').hidden = !on;
+  $('padBtn').setAttribute('aria-pressed', String(on));
+}
+
+// ---------- Soru listesi ----------
+function buildQueue() {
+  const tabs = [...settings.tables].sort((x, y) => x - y);
+  const all = [];
+  for (const a of tabs) for (let b = 1; b <= 10; b++) all.push({ a, b });
+  if (settings.mode === 'sirali') return all;
+  if (settings.mode === 'karisik') return shuffle(all).slice(0, settings.count);
+  // Akıllı tekrar: zayıf işlemler daha yüksek olasılıkla seçilir
+  const st = buildStats();
+  const W = { zor: 6, gelisiyor: 4, yeni: 3, yavas: 2.5, usta: 1 };
+  const pool = all.map((q) => ({ ...q, w: W[st[q.a + 'x' + q.b].status], used: 0 }));
+  const out = [];
+  let last = null;
+  const target = Math.min(settings.count, pool.length * 2);
+  while (out.length < target) {
+    const cand = pool.filter((p) => p.used < 2 && p !== last);
+    if (!cand.length) break;
+    let r = Math.random() * cand.reduce((s, p) => s + p.w, 0);
+    let pick = cand[cand.length - 1];
+    for (const p of cand) { r -= p.w; if (r <= 0) { pick = p; break; } }
+    pick.used++; last = pick;
+    out.push({ a: pick.a, b: pick.b });
+  }
+  return out;
+}
+function weakQueue(facts) {
+  const q = shuffle(facts.map((f) => ({ a: f.a, b: f.b })));
+  return q.concat(shuffle(facts.map((f) => ({ a: f.a, b: f.b }))));
+}
+
+// ---------- Oyun ----------
+let S = null;      // etkin çalışma
+let turn = 0;      // her aşamada artar; eski zamanlayıcı ve ses geri çağrıları bununla elenir
+let lastStart = null;
+
+function startSession(queue) {
+  if (!queue.length) return;
+  lastStart = queue.map((q) => ({ a: q.a, b: q.b }));
+  S = { id: Date.now(), queue, i: 0, results: [], streak: 0, bestStreak: 0, stars: 0, requeued: {}, cur: null };
+  const sess = S;
+  unlockAudio(!!(settings.mic && SR && !micBlocked && !micReady));
+  showKeypad(!(settings.mic && SR));
+  $('q').style.visibility = 'hidden';
+  $('fb').innerHTML = '';
+  $('heard').textContent = '';
+  $('progBar').style.width = '0%';
+  $('progTxt').textContent = '1 / ' + queue.length;
+  $('starTxt').textContent = '⭐ 0';
+  $('streakTxt').textContent = '';
+  setMic('done');
+  show('quiz');
+  primeMic(() => { if (S === sess && !S.cur) nextQuestion(); });
+}
+function nextQuestion() {
+  if (S.i >= S.queue.length) return finishSession();
+  const q = S.queue[S.i];
+  const my = ++turn;
+  S.cur = { a: q.a, b: q.b, retry: !!q.retry, answer: q.a * q.b, start: null, firstAt: null, done: false, typed: '', timer: null };
+  renderQuestion();
+  setMic(settings.tts ? 'idle' : 'done');
+  const begin = () => {
+    if (my !== turn || S.cur.done) return;
+    if (S.cur.start == null) S.cur.start = performance.now();
+    if (settings.mic && SR) listenStart(); else setMic('off');
+    S.cur.timer = setTimeout(() => { if (my === turn) submit(null, 'sure'); }, LIMIT_MS);
+  };
+  speak(q.a + ' kere ' + q.b, begin);
+}
+function repeatQuestion() {
+  const c = S && S.cur;
+  if (!c || c.done || !settings.tts) return;
+  const my = turn;
+  listenStop();
+  setMic('idle');
+  speak(c.a + ' kere ' + c.b, () => {
+    if (my !== turn || c.done) return;
+    if (settings.mic && SR) listenStart(); else setMic('off');
+  });
+}
+function renderQuestion() {
+  const c = S.cur;
+  $('qa').textContent = c.a;
+  $('qb').textContent = c.b;
+  $('q').style.visibility = 'visible';
+  $('q').classList.remove('shrunk');
+  const ans = $('ans');
+  ans.textContent = '?';
+  ans.className = 'ans';
+  $('fb').innerHTML = '';
+  $('heard').textContent = '';
+  $('progBar').style.width = (S.i / S.queue.length * 100) + '%';
+  $('progTxt').textContent = (S.i + 1) + ' / ' + S.queue.length;
+  $('starTxt').textContent = '⭐ ' + S.stars;
+  $('streakTxt').textContent = S.streak >= 2 ? '🔥 ' + S.streak : '';
+}
+function hintFor(a, b) {
+  if (a === 1 || b === 1) return 'Bir sayıyı 1 ile çarpınca kendisi kalır.';
+  if (a === 10 || b === 10) return '10 ile çarparken sayının sonuna 0 koy.';
+  return a + ' × ' + (b - 1) + ' = ' + a * (b - 1) + ', üstüne bir ' + a + ' daha ekle → ' + a * b;
+}
+function submit(given, via) {
+  const c = S && S.cur;
+  if (!c || c.done) return;
+  c.done = true;
+  const my = ++turn;
+  clearTimeout(c.timer);
+  listenStop();
+  const now = performance.now();
+  const start = c.start == null ? now : c.start;
+  const ms = via === 'sure' ? LIMIT_MS : Math.max(200, Math.round((c.firstAt == null ? now : c.firstAt) - start));
+  const ok = given === c.answer;
+  const r = { t: Date.now(), a: c.a, b: c.b, given, ok, ms, via, sid: S.id, retry: c.retry };
+  store.attempts.push(r);
+  S.results.push(r);
+
+  if (ok) {
+    S.streak++;
+    S.bestStreak = Math.max(S.bestStreak, S.streak);
+    if (!c.retry) { S.stars++; store.stars++; }
+  } else {
+    S.streak = 0;
+    // Yanlış yapılan soru birkaç soru sonra tekrar gelir (işlem başına en çok 2 kez)
+    const k = c.a + 'x' + c.b;
+    S.requeued[k] = (S.requeued[k] || 0) + 1;
+    if (S.requeued[k] <= 2) S.queue.splice(Math.min(S.i + 4, S.queue.length), 0, { a: c.a, b: c.b, retry: true });
+  }
+  save();
+
+  // Ekran
+  setMic('done');
+  const ans = $('ans'), fb = $('fb');
+  ans.textContent = given == null ? '—' : given;
+  $('starTxt').textContent = '⭐ ' + S.stars;
+  $('streakTxt').textContent = S.streak >= 2 ? '🔥 ' + S.streak : '';
+  const go = () => { if (my === turn) { S.i++; nextQuestion(); } };
+  if (ok) {
+    ans.className = 'ans ok';
+    fb.innerHTML = '<div class="tag ok">⭐ Doğru! <span style="color:var(--ink2);font-weight:600">' + sn(ms) + '</span></div>';
+    beep(true);
+    const praise = c.retry ? 'İşte bu!' : ({ 3: 'Harika!', 5: 'Beş oldu, süpersin!', 10: 'On doğru üst üste! Şampiyonsun!', 20: 'Yirmi oldu! İnanılmaz!' })[S.streak];
+    if (praise && settings.tts) setTimeout(() => { if (my === turn) speak(praise, () => setTimeout(go, 250)); }, 350);
+    else setTimeout(go, 1100);
+  } else {
+    ans.className = given == null ? 'ans' : 'ans bad';
+    $('q').classList.add('shrunk');
+    const tag = via === 'sure' ? 'Süre doldu' : via === 'gec' ? 'Birlikte bakalım' : 'Olmadı, doğrusu:';
+    fb.innerHTML = '<div class="tag bad">' + tag + '</div>' +
+      '<div class="correct">' + c.a + '<span class="op"> × </span>' + c.b + '<span class="op"> = </span>' + c.answer + '</div>' +
+      '<div class="hint">' + hintFor(c.a, c.b) + '</div>';
+    beep(false);
+    if (settings.tts) setTimeout(() => { if (my === turn) speak(c.a + ' kere ' + c.b + ', ' + c.answer, () => setTimeout(go, 1600)); }, 450);
+    else setTimeout(go, 3800);
+  }
+}
+function finishSession() {
+  turn++;
+  listenStop();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  const first = S.results.filter((r) => !r.retry);
+  if (!first.length) { S = null; renderHome(); show('home'); return; }
+  const right = first.filter((r) => r.ok).length;
+  renderReport(S);
+  show('report');
+  speak('Bitti! ' + first.length + ' sorudan ' + right + ' doğru.' + (right === first.length ? ' Hepsi doğru, tebrikler!' : ''));
+  S.cur = null;
+}
+
+// Klavye ve tuş takımı
+function typeKey(k) {
+  const c = S && S.cur;
+  if (!c || c.done || $('quiz').hidden) return;
+  if (c.start == null) c.start = performance.now();
+  if (k === 'ok') { if (c.typed) submit(parseInt(c.typed, 10), 'tus'); return; }
+  if (k === 'del') c.typed = c.typed.slice(0, -1);
+  else if (c.typed.length < 3) {
+    if (!c.typed) c.firstAt = performance.now();
+    c.typed += k;
+  }
+  const ans = $('ans');
+  ans.textContent = c.typed || '?';
+  ans.className = 'ans' + (c.typed ? ' typing' : '');
+}
+document.addEventListener('keydown', (e) => {
+  if ($('quiz').hidden) return;
+  if (/^[0-9]$/.test(e.key)) typeKey(e.key);
+  else if (e.key === 'Backspace') typeKey('del');
+  else if (e.key === 'Enter') { e.preventDefault(); typeKey('ok'); }
+});
+$('keypad').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) { typeKey(b.dataset.k); b.blur(); }
+});
+$('padBtn').onclick = () => { showKeypad($('keypad').hidden); $('padBtn').blur(); };
+$('repeatBtn').onclick = () => { repeatQuestion(); $('repeatBtn').blur(); };
+$('skipBtn').onclick = () => { $('skipBtn').blur(); submit(null, 'gec'); };
+$('quitBtn').onclick = () => { $('quitBtn').blur(); if (S) finishSession(); };
+
+// ---------- Ana sayfa ----------
+function renderHome() {
+  const st = buildStats(), ts = tableStats(st);
+  $('badgeStars').textContent = '⭐ ' + store.stars;
+  $('badgeDays').textContent = '🔥 ' + dayStreak() + ' gün';
+  $('tables').innerHTML = ts.map((t) =>
+    '<button class="chip" data-t="' + t.a + '" aria-pressed="' + settings.tables.includes(t.a) + '" title="' + t.a +
+    ' tablosu: 10 işlemin ' + t.usta + ' tanesi öğrenildi">' + t.a + '<span class="mini"><i style="width:' + t.usta * 10 + '%"></i></span></button>').join('');
+  for (const b of $('modes').children) b.setAttribute('aria-pressed', String(b.dataset.mode === settings.mode));
+  for (const b of $('counts').children) b.setAttribute('aria-pressed', String(+b.dataset.count === settings.count));
+  $('countRow').hidden = settings.mode === 'sirali';
+  $('optTts').setAttribute('aria-pressed', String(settings.tts));
+  $('optMic').setAttribute('aria-pressed', String(settings.mic));
+  const n = settings.tables.length ? buildQueue().length : 0;
+  $('startBtn').disabled = !n;
+  $('startBtn').textContent = n ? 'Başla (' + n + ' soru)' : 'Önce bir tablo seç';
+  $('weakBtn').disabled = !weakFacts(st, 1).length;
+  renderWarnings();
+}
+function renderWarnings() {
+  const w = [];
+  if (!SR && isIOS) w.push('iPad ve iPhone\'da sesle cevap yalnızca <b>Safari</b>\'de çalışır. Bu sayfayı Safari ile açın; şimdilik cevaplar tuşlarla verilebilir.');
+  else if (!SR) w.push('Bu tarayıcı sesle cevap almayı desteklemiyor. Chrome ya da Edge ile açın; şimdilik cevaplar tuşlarla verilebilir.');
+  else if (location.protocol === 'file:') w.push('Dosya çift tıklanarak açılmış: tarayıcı mikrofon iznini her soruda yeniden sorabilir. Bunun yerine <b>baslat.bat</b> dosyasını çalıştırın.');
+  if ('speechSynthesis' in window && voicesChecked && !trVoice) w.push('Türkçe okuma sesi bulunamadı; sorular yabancı aksanla okunabilir. Windows Ayarlar → Saat ve dil → Konuşma bölümünden Türkçe ses ekleyin ya da Edge kullanın.');
+  $('warnings').innerHTML = w.map((x) => '<div class="warn-box">' + x + '</div>').join('');
+}
+$('tables').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  const t = +b.dataset.t, i = settings.tables.indexOf(t);
+  if (i >= 0) settings.tables.splice(i, 1); else settings.tables.push(t);
+  save(); renderHome();
+});
+$('selAll').onclick = () => { settings.tables = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; save(); renderHome(); };
+$('selNone').onclick = () => { settings.tables = []; save(); renderHome(); };
+$('modes').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) { settings.mode = b.dataset.mode; save(); renderHome(); }
+});
+$('counts').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) { settings.count = +b.dataset.count; save(); renderHome(); }
+});
+$('optTts').onclick = () => { settings.tts = !settings.tts; save(); renderHome(); };
+$('optMic').onclick = () => { settings.mic = !settings.mic; save(); renderHome(); };
+$('startBtn').onclick = () => startSession(buildQueue());
+function startWeak() {
+  const facts = weakFacts(buildStats(), 10);
+  if (facts.length) startSession(weakQueue(facts));
+}
+$('weakBtn').onclick = startWeak;
+$('weakBtn2').onclick = startWeak;
+$('reportBtn').onclick = () => { renderReport(null); show('report'); };
+$('homeBtn').onclick = () => {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  S = null; renderHome(); show('home');
+};
+$('againBtn').onclick = () => { if (lastStart) startSession(lastStart.map((q) => ({ ...q }))); };
+
+// ---------- Karne ----------
+const SYM = { usta: '✓', yavas: '◔', gelisiyor: '↗', zor: '✗', yeni: '' };
+const STATUS_TXT = { usta: 'Öğrenildi', yavas: 'Doğru ama yavaş', gelisiyor: 'Gelişiyor', zor: 'Zorlanıyor', yeni: 'Henüz sorulmadı' };
+let reportStats = null;
+
+function whyText(f) {
+  if (f.status === 'yavas') return 'Doğru ama yavaş: ortanca ' + sn(f.med);
+  let s = 'Son ' + f.rn + ' cevabın ' + (f.rn - f.rightN) + ' tanesi yanlış';
+  if (f.topWrong) s += ' · en sık verilen: ' + f.topWrong[0];
+  return s;
+}
+function factCard(f) {
+  return '<div class="fact"><span class="ic st-' + f.status + '">' + SYM[f.status] + '</span><div><div class="eq">' +
+    f.a + ' × ' + f.b + ' = ' + f.a * f.b + '</div><div class="why">' + whyText(f) + '</div></div></div>';
+}
+function insightLines(st) {
+  const all = store.attempts;
+  if (!all.length) return [];
+  const out = [];
+  const okN = all.filter((x) => x.ok).length;
+  out.push('Toplam <b>' + all.length + '</b> cevap verildi; genel doğruluk <b>' + pct(okN / all.length) + '</b>.');
+  const n = { usta: 0, yavas: 0, gelisiyor: 0, zor: 0, yeni: 0 };
+  for (const k in st) n[st[k].status]++;
+  out.push('100 işlemin <b>' + n.usta + '</b> tanesi öğrenilmiş, <b>' + n.yavas + '</b> tanesi doğru ama yavaş, <b>' +
+    (n.zor + n.gelisiyor) + '</b> tanesi pekiştirilmeli, <b>' + n.yeni + '</b> tanesi henüz sorulmadı.');
+  const tabs = tableStats(st).filter((t) => t.rn >= 5);
+  if (tabs.length >= 2) {
+    const sorted = [...tabs].sort((x, y) => (y.acc - x.acc) || ((x.med || 0) - (y.med || 0)));
+    const best = sorted[0], worst = sorted[sorted.length - 1];
+    if (best.acc > worst.acc || best.med !== worst.med) {
+      out.push('En güçlü tablo <b>' + best.a + '</b> (' + pct(best.acc) + '), en çok çalışma isteyen <b>' + worst.a + '</b> (' + pct(worst.acc) + ').');
+    }
+  }
+  const swaps = [];
+  for (let a = 1; a <= 10; a++) for (let b = 1; b <= 10; b++) {
+    if (a === b) continue;
+    const s1 = st[a + 'x' + b], s2 = st[b + 'x' + a];
+    if ((s1.status === 'usta' || s1.status === 'yavas') && s2.status === 'zor') swaps.push(a + ' × ' + b + ' biliniyor ama ' + b + ' × ' + a + ' karışıyor');
+  }
+  if (swaps.length) out.push('Yer değiştirince zorlanıyor: ' + swaps.slice(0, 3).join('; ') + '. İkisinin aynı sonucu verdiğini birlikte gösterin.');
+  const weak = Object.values(st).filter((f) => f.status === 'zor' || (f.status === 'gelisiyor' && f.acc < 1));
+  if (weak.length >= 4) {
+    const big = weak.filter((f) => f.a >= 6 && f.b >= 6 && f.a <= 9 && f.b <= 9).length;
+    if (big / weak.length >= 0.5) out.push('Zorlanılan işlemlerin çoğu 6–9 arası büyük sayıların çarpımı; bunlar ezberi en uzun süren bölümdür, kısa ve sık tekrar en iyi sonucu verir.');
+  }
+  if (!weak.length && n.yavas > 0) out.push('Yanlış neredeyse yok; sıradaki hedef hız. “Akıllı tekrar” yavaş olanları daha sık sorar.');
+  const fast = all.filter((x) => x.ok && x.ms < 700 && x.via === 'ses').length;
+  if (fast > all.length * 0.3 && all.length >= 20) out.push('Not: çok sayıda cevap 1 saniyenin altında ölçülmüş; mikrofon soruyu okuyan sesi duyuyor olabilir, hoparlör sesini biraz kısın.');
+  return out;
+}
+function renderReport(sess) {
+  const st = reportStats = buildStats();
+
+  // Bu çalışma
+  $('sessCard').hidden = !sess;
+  if (sess) {
+    const first = sess.results.filter((r) => !r.retry);
+    const right = first.filter((r) => r.ok);
+    const med = median(right.map((r) => r.ms));
+    const tiles = [
+      [right.length + ' / ' + first.length, 'Doğru cevap'],
+      [pct(right.length / first.length), 'Doğruluk'],
+      [med == null ? '—' : sn(med), 'Ortanca cevap süresi'],
+      [sess.bestStreak, 'En uzun doğru serisi'],
+    ];
+    $('sessTiles').innerHTML = tiles.map((t) => '<div class="tile"><div class="v">' + t[0] + '</div><div class="k">' + t[1] + '</div></div>').join('');
+    const wrong = first.filter((r) => !r.ok);
+    $('sessWrong').innerHTML = wrong.length
+      ? '<div class="label">Bu çalışmada yanlış yapılanlar</div><div class="facts">' + wrong.map((r) =>
+          '<div class="fact"><span class="ic st-zor">✗</span><div><div class="eq">' + r.a + ' × ' + r.b + ' = ' + r.a * r.b +
+          '</div><div class="why">' + (r.given == null ? (r.via === 'sure' ? 'Süre doldu' : 'Cevap verilmedi') : 'Verilen cevap: ' + r.given) + '</div></div></div>').join('') + '</div>'
+      : '<div class="tag" style="font-weight:800;color:var(--good-text)">🎉 Hiç yanlış yok!</div>';
+    const wf = wrong.map((r) => ({ a: r.a, b: r.b })).filter((f, i, arr) => arr.findIndex((g) => g.a === f.a && g.b === f.b) === i);
+    $('sessWeakBtn').hidden = !wf.length;
+    $('sessWeakBtn').onclick = () => startSession(weakQueue(wf));
+  }
+
+  // Çalışılması gerekenler
+  const weak = weakFacts(st, 10);
+  $('weakList').innerHTML = weak.length ? weak.map(factCard).join('')
+    : '<div class="empty">' + (store.attempts.length ? 'Şu an zorlanılan bir işlem görünmüyor. 👏' : 'Henüz kayıt yok. Birkaç çalışma yapınca burada görünecek.') + '</div>';
+  $('weakBtn2').hidden = !weak.length;
+
+  // Analiz
+  const ins = insightLines(st);
+  $('insights').innerHTML = ins.length ? ins.map((x) => '<li>' + x + '</li>').join('') : '<li class="empty">Henüz kayıt yok.</li>';
+
+  // Harita
+  let h = '<div class="h">×</div>';
+  for (let b = 1; b <= 10; b++) h += '<div class="h">' + b + '</div>';
+  for (let a = 1; a <= 10; a++) {
+    h += '<div class="h">' + a + '</div>';
+    for (let b = 1; b <= 10; b++) {
+      const f = st[a + 'x' + b];
+      h += '<button class="cell st-' + f.status + '" data-k="' + a + 'x' + b + '" aria-label="' + a + ' çarpı ' + b + ': ' + STATUS_TXT[f.status] + '">' + SYM[f.status] + '</button>';
+    }
+  }
+  $('heat').innerHTML = h;
+
+  // Tablo tablo
+  $('tabBody').innerHTML = tableStats(st).map((t) =>
+    '<tr><td><b>' + t.a + '</b> tablosu</td><td>' + (t.acc == null ? '<span class="empty">—</span>'
+      : '<div class="bar"><div class="tr"><i style="width:' + Math.round(t.acc * 100) + '%"></i></div><div class="pv">' + pct(t.acc) + '</div></div>') +
+    '</td><td class="num">' + (t.med == null ? '—' : sn(t.med)) + '</td><td class="num">' + t.usta + ' / 10</td></tr>').join('');
+
+  // Son çalışmalar
+  const bySid = new Map();
+  for (const r of store.attempts) { if (!bySid.has(r.sid)) bySid.set(r.sid, []); bySid.get(r.sid).push(r); }
+  const sessions = [...bySid.values()].slice(-8).reverse();
+  $('sessBody').innerHTML = sessions.length ? sessions.map((rs) => {
+    const first = rs.filter((r) => !r.retry), right = first.filter((r) => r.ok);
+    const med = median(right.map((r) => r.ms));
+    const d = new Date(rs[0].t).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    return '<tr><td>' + d + '</td><td class="num">' + right.length + ' / ' + first.length + '</td><td class="num">' +
+      (first.length ? pct(right.length / first.length) : '—') + '</td><td class="num">' + (med == null ? '—' : sn(med)) + '</td></tr>';
+  }).join('') : '<tr><td colspan="4" class="empty">Henüz kayıt yok.</td></tr>';
+}
+
+// Harita ipucu kutusu
+function showTip(cell) {
+  const f = reportStats && reportStats[cell.dataset.k];
+  if (!f) return;
+  const tip = $('tip');
+  let html = '<b>' + f.a + ' × ' + f.b + ' = ' + f.a * f.b + '</b><br>' + STATUS_TXT[f.status];
+  if (f.n) {
+    html += '<br>Son ' + f.rn + ' cevabın ' + f.rightN + ' tanesi doğru';
+    if (f.med != null) html += '<br>Ortanca süre: ' + sn(f.med);
+    if (f.topWrong) html += '<br>En sık yanlış cevap: ' + f.topWrong[0] + ' (' + f.topWrong[1] + ' kez)';
+    html += '<br>Toplam ' + f.n + ' kez soruldu';
+  }
+  tip.innerHTML = html;
+  tip.hidden = false;
+  const r = cell.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  let x = r.left + r.width / 2 - tw / 2, y = r.top - th - 8;
+  x = Math.max(8, Math.min(x, window.innerWidth - tw - 8));
+  if (y < 8) y = r.bottom + 8;
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+$('heat').addEventListener('pointerover', (e) => { const c = e.target.closest('.cell'); if (c) showTip(c); });
+$('heat').addEventListener('focusin', (e) => { const c = e.target.closest('.cell'); if (c) showTip(c); });
+$('heat').addEventListener('click', (e) => { const c = e.target.closest('.cell'); if (c) showTip(c); });
+$('heat').addEventListener('pointerleave', () => { $('tip').hidden = true; });
+window.addEventListener('scroll', () => { $('tip').hidden = true; }, { passive: true });
+
+// Kayıtları indir / sil
+$('csvBtn').onclick = () => {
+  const rows = ['tarih;carpan1;carpan2;dogru_cevap;verilen_cevap;dogru_mu;sure_ms;yontem;tekrar_sorusu'];
+  for (const r of store.attempts) {
+    rows.push([new Date(r.t).toLocaleString('tr-TR'), r.a, r.b, r.a * r.b, r.given == null ? '' : r.given, r.ok ? 1 : 0, r.ms, r.via, r.retry ? 1 : 0].join(';'));
+  }
+  const url = URL.createObjectURL(new Blob(['﻿' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = 'carpim-tablosu-kayitlari.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+$('resetBtn').onclick = () => {
+  if (!confirm('Tüm cevap kayıtları ve yıldızlar silinecek. Emin misiniz?')) return;
+  store.attempts = []; store.stars = 0; save(); renderReport(null);
+};
+
+// ---------- Başlangıç ----------
+if ('speechSynthesis' in window) {
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+  setTimeout(() => { voicesChecked = true; renderWarnings(); }, 2000);
+}
+renderHome();
+</script>
+</body>
+</html>
